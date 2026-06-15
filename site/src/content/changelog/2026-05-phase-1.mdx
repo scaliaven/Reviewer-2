@@ -1,0 +1,47 @@
+---
+title: "Phase 1 — spec and clean-room scaffolding"
+date: 2026-05-31
+phase: 1
+summary: "Anthropic hook contract documented, three design memos, Swift + Python + TypeScript skeletons with green gates (58/33/47 tests)."
+draft: false
+---
+
+Phase 1 was about pinning down what we're building before writing the
+parts that are hard to change later. No product code yet — just the
+spec, the design memos, and three skeletons that prove the contracts
+compile and round-trip.
+
+**Spec.** The Claude Code hook contract is now written down in
+[docs/spec/hooks.md](https://github.com/scaliaven/Reviewer-2/blob/main/docs/spec/hooks.md),
+sourced entirely from public `code.claude.com` docs. Every field, every
+exit-code path, every fail-open requirement is cited. This is the
+single source of truth the Mac core, the relay, and the Python bridge
+all answer to.
+
+**Design memos.** Three short documents landed under
+[docs/design/](https://github.com/scaliaven/Reviewer-2/tree/main/docs/design):
+the wire protocol (NDJSON over AES-256-GCM), the pairing handshake
+(X25519 + HKDF, one long-lived key per device pair), and the remote-SSH
+bridge (outbound WebSocket from the edge, no inbound ports). Each memo
+ends with the open questions it didn't answer.
+
+**Swift core.** [ControlCore](https://github.com/scaliaven/Reviewer-2/tree/main/Sources)
+is the shared package the Mac and iPhone both consume. It holds the
+event taxonomy, the `SessionLedger` reducer (pure `(state, event)` →
+`state'`), and the codable payload types. 58 tests green, including
+property tests on the reducer.
+
+**Python remote-bridge.** The fail-open hook shim and the edge daemon
+skeleton are in
+[python/](https://github.com/scaliaven/Reviewer-2/tree/main/remote-bridge).
+The shim's 200 ms budget is enforced by a hard timer; the daemon
+reconnects with jittered backoff. 33 tests green.
+
+**Cloudflare Worker relay (paid off-LAN tier).** The pairing room, the
+APNs JWT signer, and the ciphertext fan-out are the off-LAN relay — the
+**paid** tier, hosted separately and **not part of this open edition**.
+Stateless except for the short-lived pairing rooms; no plaintext, no
+keys, no cross-pairing data.
+
+Next: phase 2, the Mac core — real hook listener, JSONL session
+watcher, event router, and the first pass at the notch UI shell.

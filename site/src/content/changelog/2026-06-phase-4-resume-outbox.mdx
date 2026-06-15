@@ -1,0 +1,49 @@
+---
+title: "Reconnect, exactly — the LAN link gets a RESUME outbox and a RESET handshake"
+date: 2026-06-07
+phase: 4
+summary: "The Mac↔iPhone LAN leg learns to recover from a drop without re-sending everything: a per-seq Host outbox replays exactly the frames a reconnecting phone missed, and a RESET handshake re-bases a phone that outlived a Mac restart instead of silently dropping every fresh-seq frame. Hardened by a fanned-out adversarial review."
+draft: false
+---
+
+When the LAN link first went live, a reconnecting phone was caught up the blunt
+way: the Mac re-sent a full ledger snapshot, which the reducer absorbed
+idempotently. Correct, but wasteful — and, it turned out, hiding a sharper edge.
+This milestone closes the reconnect story properly.
+
+**A per-seq outbox, exact replay.** Catch-up is now RESUME-driven. The Host
+(`HostLANBridge`) keeps a bounded ring of the sealed frames it has sent, keyed by
+sequence number. A reconnecting Companion sends `RESUME(since=N)`, and the Host
+replays **exactly** the frames with `seq > N` — byte-for-byte, original seq
+preserved — instead of the whole history. A fresh phone (`since=0`), or one whose
+gap predates the retained tail, falls back to a compact snapshot. Because every
+live event is retained in the outbox before it touches the wire, an event sealed
+in the sub-millisecond window before the socket is fully ready is no longer
+lost — it's recovered on the next RESUME.
+
+**A RESET handshake for the restart case.** The subtle edge: if the Mac app
+restarts while the phone keeps running, the Host's sequence space resets to 0,
+but the phone still holds a high inbound watermark from before. Every fresh-seq
+frame the Mac now sends — even a snapshot — would be **silently dropped by the
+phone's replay guard** as a stale duplicate, and the phone would hang, never
+converging. The Host now detects a Companion whose `since` sits beyond its own
+next seq, sends a `RESET` first, and re-bases; the Companion (`FrameLink.reset()`)
+clears its watermark and accepts the snapshot. This is the `§5.7` RESET path,
+previously a no-op stub, made real and proven over a loopback socket.
+
+**Found by fanning out skeptics.** Before this shipped, a multi-agent adversarial
+review swept the change across five dimensions (sequence/outbox correctness,
+concurrency, reconnect edges, spec conformance, test validity), each finding
+refuted by two independent verifiers. It surfaced the restart/wraparound
+state-loss bug and a coverage-check that wrongly claimed it could serve an
+unrecoverable gap — both fixed here, both now regression-tested.
+
+**Honesty check — what is *not* done.** This hardens the **LAN** leg only; the
+Hub-mediated outbox (≤24 h) and APNs wake-ups remain phase 6. One robustness item
+stays open: if a fresh phone's very first RESUME is swallowed by a transport that
+reports "connected" a beat before it can carry bytes, catch-up leans on a short
+delayed re-send plus the next reconnect — the deeper fix (transports awaiting true
+readiness) matters mainly for the not-yet-deployed Hub and is deferred. And the
+LAN tests still connect to the bound port directly; Bonjour *discovery* (mDNS)
+and a true two-device run are not asserted in CI. Gates: **Swift 214 · Python 126
+· relay 76**.

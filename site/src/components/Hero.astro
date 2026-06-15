@@ -1,0 +1,51 @@
+---
+const repoUrl = "https://github.com/scaliaven/Reviewer-2";
+const planUrl = "https://github.com/scaliaven/Reviewer-2/blob/main/plan.md";
+const quickStartUrl = "https://github.com/scaliaven/Reviewer-2/blob/main/CONTRIBUTING.md";
+---
+
+<section class="container-prose pt-12 pb-20 sm:pt-20 sm:pb-28">
+  <p class="pill mb-6">
+    <span aria-hidden="true" class="inline-block h-1.5 w-1.5 rounded-full bg-accent"></span>
+    Phase 1 done · Mac notch island app + iPhone approve/deny both run · remote-SSH works today over ssh -R · v0.1 ETA TBD
+  </p>
+
+  <p class="mb-4 text-sm font-semibold uppercase tracking-widest text-accent">Reviewer 2</p>
+
+  <h1 class="text-balance text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl md:text-6xl">
+    Approve Claude Code from your <span class="text-accent">iPhone</span> &mdash; and from your Mac, your laptop's notch, anywhere your sessions run.
+  </h1>
+
+  <p class="mt-4 text-xl font-semibold leading-snug">
+    Your AI does the work. You hold the red pen.
+  </p>
+
+  <p class="mt-6 max-w-prose text-lg leading-relaxed opacity-80">
+    Approve from your iPhone over Wi-Fi today; lockscreen Live Activities (and your
+    wrist) are on the roadmap. The Mac is the source of truth; the iPhone is a leaf.
+    End-to-end encrypted, local-first, Apache 2.0.
+  </p>
+
+  <div class="mt-8 flex flex-wrap items-center gap-3">
+    <a href={repoUrl} class="btn-primary" rel="noopener">
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        class="h-4 w-4"
+        aria-hidden="true"
+      >
+        <path d="M12 .5C5.65.5.5 5.66.5 12.02c0 5.08 3.29 9.39 7.86 10.92.58.11.79-.25.79-.55v-2.06c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.27-5.24-5.66 0-1.25.45-2.27 1.19-3.07-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.18 1.17a11 11 0 0 1 5.79 0c2.21-1.48 3.18-1.17 3.18-1.17.62 1.58.23 2.75.12 3.04.74.8 1.18 1.82 1.18 3.07 0 4.4-2.69 5.37-5.26 5.65.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.79.55C20.21 21.41 23.5 17.1 23.5 12.02 23.5 5.66 18.35.5 12 .5Z" />
+      </svg>
+      Star on GitHub
+    </a>
+    <a href={planUrl} class="btn-ghost" rel="noopener">Read the v1 plan</a>
+    <a href={quickStartUrl} class="btn-ghost" rel="noopener">Quick start</a>
+    <a href="#architecture" class="btn-ghost">See how it works</a>
+  </div>
+
+  <p class="mt-8 max-w-prose text-sm opacity-60">
+    Built clean-room from public Anthropic Claude Code docs. Not a fork of any
+    prior project. <a href="#clean-room" class="underline hover:text-accent">Why it exists &rarr;</a>
+  </p>
+</section>

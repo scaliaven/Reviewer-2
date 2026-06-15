@@ -1,0 +1,93 @@
+---
+import "../styles/base.css";
+
+interface Props {
+  title?: string;
+  description?: string;
+  path?: string;
+}
+
+const {
+  title = "Reviewer 2 — approve Claude Code from your Mac and iPhone",
+  description = "A two-runtime control surface for Claude Code: Mac notch UI, iPhone companion, remote-SSH bridge. Apache 2.0, end-to-end encrypted, local-first.",
+  path = "/",
+} = Astro.props;
+
+const base = import.meta.env.BASE_URL; // "/Reviewer-2/"
+const withBase = (p: string) => (p === "/" ? base : `${base.replace(/\/$/, "")}${p}`);
+const canonical = new URL(withBase(path), Astro.site).toString();
+const ogImage = new URL(withBase("/og.svg"), Astro.site).toString();
+---
+
+<!doctype html>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+
+    <link rel="icon" type="image/svg+xml" href={withBase("/favicon.svg")} />
+    <link rel="alternate" type="application/rss+xml" title="Reviewer 2 changelog" href={withBase("/changelog.xml")} />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:site_name" content="Reviewer 2" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <meta name="theme-color" content="#0B0B0F" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F8F7F4" media="(prefers-color-scheme: light)" />
+
+    <meta name="generator" content={Astro.generator} />
+  </head>
+  <body class="flex min-h-full flex-col">
+    <a
+      href="#main"
+      class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-accent focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+    >Skip to content</a>
+
+    <header class="container-prose flex items-center justify-between py-6">
+      <a href={withBase("/")} class="flex items-center gap-2.5 no-underline">
+        <span aria-hidden="true" class="inline-block h-3 w-3 rounded-full bg-accent"></span>
+        <span class="font-semibold tracking-tight">Reviewer 2</span>
+        <span class="pill ml-1 text-[10px]">pre-dev</span>
+      </a>
+      <nav aria-label="Primary" class="flex items-center gap-5 text-sm">
+        <a href={withBase("/changelog")} class="no-underline hover:text-accent">Changelog</a>
+        <a
+          href="https://github.com/scaliaven/Reviewer-2"
+          class="no-underline hover:text-accent"
+          rel="noopener"
+        >GitHub</a>
+      </nav>
+    </header>
+
+    <main id="main" class="flex-1">
+      <slot />
+    </main>
+
+    <footer class="container-prose mt-24 border-t border-ink/10 py-8 text-sm opacity-80 dark:border-cream/10">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p>
+          Apache 2.0 · <a href={withBase("/changelog.xml")} class="hover:text-accent">RSS</a> ·
+          <a href={withBase("/security")} class="hover:text-accent">Security</a> ·
+          <a
+            href="https://github.com/scaliaven/Reviewer-2"
+            class="hover:text-accent"
+            rel="noopener"
+          >GitHub</a>
+        </p>
+        <p class="opacity-60">
+          A clean-room rewrite. Not affiliated with Anthropic.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

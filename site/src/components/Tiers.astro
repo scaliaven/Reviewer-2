@@ -1,0 +1,105 @@
+---
+/*
+  Mirrors the "Tiers — free & paid" table in the repo root README and
+  docs/free-vs-paid.md. Keep all three in sync.
+
+  The split is a single axis — network reach. Free = same Wi-Fi; Paid = anywhere.
+*/
+
+type State = "yes" | "no" | "planned";
+
+interface Row {
+  feature: string;
+  free: State;
+  paid: State;
+}
+
+const rows: Row[] = [
+  { feature: "Pair the iPhone over Wi-Fi, E2E-encrypted", free: "yes", paid: "yes" },
+  { feature: "Approve / deny from the phone on the same Wi-Fi", free: "yes", paid: "yes" },
+  { feature: "See remote-SSH sessions on the phone (over LAN)", free: "yes", paid: "yes" },
+  { feature: "Session list · AskUserQuestion choices · works internet-down", free: "yes", paid: "yes" },
+  { feature: "Off-LAN via a self-deployed relay — phone on cellular", free: "no", paid: "planned" },
+  { feature: "Notify-nudge — free lockscreen buzz when you're away", free: "no", paid: "planned" },
+  { feature: "APNs background wake — one-tap on a locked phone", free: "no", paid: "planned" },
+];
+
+const cols: ReadonlyArray<{ key: "free" | "paid"; label: string; sub: string; emphasis?: boolean }> = [
+  { key: "free", label: "Free", sub: "Wi-Fi" },
+  { key: "paid", label: "Paid", sub: "full", emphasis: true },
+];
+---
+
+<section class="container-prose pb-20" aria-labelledby="tiers-heading">
+  <h2 id="tiers-heading" class="text-3xl font-semibold tracking-tight">
+    Free &amp; paid
+  </h2>
+  <p class="mt-3 max-w-prose opacity-80">
+    The <strong>Mac host app is free &amp; open</strong> — always. The iPhone
+    companion is where the split lives, on a single axis:
+    <strong>network reach</strong>.
+    <span class="text-accent font-semibold">Free = same Wi-Fi. Paid = anywhere.</span>
+    This is the <em>intended</em> split for when the companion ships — the
+    <strong>off-LAN (paid) half isn't working yet</strong>.
+  </p>
+
+  <div class="mt-8 overflow-x-auto rounded-xl border border-ink/10 dark:border-cream/10">
+    <table class="w-full min-w-[34rem] border-collapse text-sm">
+      <thead class="bg-cream-soft/60 text-left dark:bg-ink-soft/60">
+        <tr>
+          <th scope="col" class="px-4 py-3 font-semibold">Capability</th>
+          {
+            cols.map((c) => (
+              <th
+                scope="col"
+                class:list={[
+                  "px-4 py-3 font-semibold text-center",
+                  c.emphasis && "text-accent bg-accent/5 dark:bg-accent/10",
+                ]}
+              >
+                {c.label}
+                <span class="block text-xs font-normal opacity-70">{c.sub}</span>
+              </th>
+            ))
+          }
+        </tr>
+      </thead>
+      <tbody>
+        {
+          rows.map((row, i) => (
+            <tr class={i % 2 ? "bg-cream-soft/30 dark:bg-ink-soft/30" : ""}>
+              <th scope="row" class="px-4 py-3 text-left font-medium">
+                {row.feature}
+              </th>
+              {cols.map((c) => (
+                <td
+                  class:list={[
+                    "px-4 py-3 text-center align-middle",
+                    c.emphasis && "bg-accent/5 dark:bg-accent/10",
+                  ]}
+                >
+                  {row[c.key] === "yes" && <span class="text-accent font-semibold">✓</span>}
+                  {row[c.key] === "no" && <span class="opacity-40">—</span>}
+                  {row[c.key] === "planned" && (
+                    <span class="font-mono text-xs uppercase tracking-wide opacity-60">planned</span>
+                  )}
+                </td>
+              ))}
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <p class="mt-4 max-w-prose text-sm opacity-70">
+    The free LAN approve/deny loop is built and proven (loopback socket + iOS-17
+    simulator). The <strong>paid off-LAN tier is not available</strong> —
+    off-network pairing isn't possible right now (no relay is deployed, it has never
+    run device-to-device, and it's foreground-only even then), and APNs is unbuilt.
+    Remote-SSH monitoring is a <em>Mac</em> capability, so the free companion already
+    resolves SSH prompts over the LAN — only doing it from cellular would be paid.
+    Full breakdown:
+    <a href="https://github.com/scaliaven/Reviewer-2/blob/main/docs/free-vs-paid.md" class="underline hover:text-accent">docs/free-vs-paid.md</a>.
+  </p>
+</section>

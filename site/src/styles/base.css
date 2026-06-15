@@ -1,0 +1,84 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark light;
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-cream text-ink font-sans;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    body {
+      @apply bg-ink text-cream;
+    }
+  }
+
+  ::selection {
+    @apply bg-accent/30 text-ink;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    ::selection {
+      @apply bg-accent/40 text-cream;
+    }
+  }
+
+  a {
+    @apply underline-offset-4;
+  }
+
+  /* Avoid layout shift when the focus ring grows */
+  :focus-visible {
+    @apply outline-none ring-2 ring-accent ring-offset-2 ring-offset-cream;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :focus-visible {
+      @apply ring-offset-ink;
+    }
+  }
+}
+
+@layer components {
+  .container-prose {
+    @apply mx-auto w-full max-w-5xl px-6 sm:px-8;
+  }
+
+  .pill {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-cream-soft px-3 py-1 text-xs font-medium tracking-wide;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .pill {
+      @apply border-cream/15 bg-ink-soft;
+    }
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-semibold transition-colors;
+  }
+
+  .btn-primary {
+    @apply btn bg-accent text-white hover:bg-accent-hover;
+  }
+
+  .btn-ghost {
+    @apply btn border border-ink/20 hover:bg-ink/5;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .btn-ghost {
+      @apply border-cream/20 hover:bg-cream/5;
+    }
+  }
+}

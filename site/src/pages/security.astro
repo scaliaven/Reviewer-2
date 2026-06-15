@@ -1,0 +1,105 @@
+---
+import Base from "../layouts/Base.astro";
+---
+
+<Base
+  title="Security model — Reviewer 2"
+  description="What Reviewer 2 can and can't do for you."
+  path="/security"
+>
+  <section class="container-prose pb-20" aria-labelledby="security-heading">
+    <h1 id="security-heading" class="text-3xl font-semibold tracking-tight">
+      Security model
+    </h1>
+    <p class="mt-3 max-w-prose opacity-80">
+      What Reviewer 2 can and can't do for you.
+    </p>
+
+    <h2 class="mt-12 text-2xl font-semibold tracking-tight">
+      The five things we guarantee
+    </h2>
+    <ol class="mt-6 space-y-4 max-w-prose">
+      <li class="rounded-xl border border-ink/10 px-5 py-4 dark:border-cream/10">
+        <span class="font-mono text-xs uppercase tracking-wide text-accent">
+          fail open
+        </span>
+        <p class="mt-2 text-sm leading-relaxed opacity-85">
+          Hooks fail open within 200&nbsp;ms. If anything is wrong &mdash; Mac
+          asleep, network down, our daemon crashed &mdash; Claude proceeds with
+          its default behaviour. We monitor; we never gate.
+        </p>
+      </li>
+      <li class="rounded-xl border border-ink/10 px-5 py-4 dark:border-cream/10">
+        <span class="font-mono text-xs uppercase tracking-wide text-accent">
+          e2e crypto
+        </span>
+        <p class="mt-2 text-sm leading-relaxed opacity-85">
+          E2E encryption to the relay is not optional. Pairing derives a
+          long-lived AES-256-GCM key via X25519 + HKDF. The relay forwards
+          ciphertext, full stop.
+        </p>
+      </li>
+      <li class="rounded-xl border border-ink/10 px-5 py-4 dark:border-cream/10">
+        <span class="font-mono text-xs uppercase tracking-wide text-accent">
+          mac is truth
+        </span>
+        <p class="mt-2 text-sm leading-relaxed opacity-85">
+          The Mac is the only source of truth. The iPhone, Watch, and
+          remote-bridge are leaves on the Mac's session ledger. They render what
+          the Mac tells them.
+        </p>
+      </li>
+      <li class="rounded-xl border border-ink/10 px-5 py-4 dark:border-cream/10">
+        <span class="font-mono text-xs uppercase tracking-wide text-accent">
+          local-first
+        </span>
+        <p class="mt-2 text-sm leading-relaxed opacity-85">
+          Local-first by default. LAN pairing works with the internet down. Only
+          off-LAN traffic and remote-SSH need the network.
+        </p>
+      </li>
+      <li class="rounded-xl border border-ink/10 px-5 py-4 dark:border-cream/10">
+        <span class="font-mono text-xs uppercase tracking-wide text-accent">
+          no telemetry
+        </span>
+        <p class="mt-2 text-sm leading-relaxed opacity-85">
+          No telemetry. No analytics SDK. No third-party JS on this site, no
+          usage events from the apps, no opt-out toggle because there is
+          nothing to opt out of.
+        </p>
+      </li>
+    </ol>
+
+    <h2 class="mt-16 text-2xl font-semibold tracking-tight">
+      What the relay sees
+    </h2>
+    <div class="mt-6 max-w-prose rounded-xl border border-ink/10 px-5 py-4 dark:border-cream/10">
+      <p class="text-sm leading-relaxed opacity-85">
+        A tiny Cloudflare Worker. Per-pairing Durable Object.
+      </p>
+      <p class="mt-4 text-sm leading-relaxed opacity-85">
+        <span class="font-semibold text-accent">It sees:</span> pairing-room ID,
+        ciphertext blobs, APNs delivery receipts (in phase&nbsp;5+).
+      </p>
+      <p class="mt-2 text-sm leading-relaxed opacity-85">
+        <span class="font-semibold">It does not see:</span> plaintext events,
+        the AES key (we never ship it through the relay), or which Mac is paired
+        with which iPhone across rooms.
+      </p>
+    </div>
+
+    <h2 class="mt-16 text-2xl font-semibold tracking-tight">Disclosure</h2>
+    <p class="mt-6 max-w-prose text-sm leading-relaxed opacity-85">
+      This is pre-development. Phase&nbsp;1 is complete (spec, design memos,
+      scaffolding). Nothing is shipping to users yet, so there is no public
+      bug-bounty surface. When phase&nbsp;5 ships (relay + APNs), we will move
+      this page to a real disclosure timeline. Until then, if you find an issue
+      in the existing code, open a GitHub issue with <code
+        class="rounded bg-ink/5 px-1.5 py-0.5 font-mono text-xs dark:bg-cream/10"
+        >[security]</code
+      > in the title, or email <a
+        class="underline underline-offset-2 hover:opacity-70"
+        href="mailto:hh3043@nyu.edu">hh3043@nyu.edu</a>.
+    </p>
+  </section>
+</Base>

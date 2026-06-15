@@ -1,0 +1,13 @@
+* @scaliaven
+
+# Security-sensitive
+/remote-bridge/         @scaliaven
+/docs/design/           @scaliaven
+/docs/spec/             @scaliaven
+
+# Release / CI surface
+/.github/workflows/     @scaliaven
+/scripts/               @scaliaven
+
+# Site
+/site/                  @scaliaven

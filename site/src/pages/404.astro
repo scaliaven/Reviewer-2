@@ -1,0 +1,21 @@
+---
+import Base from "../layouts/Base.astro";
+
+const base = import.meta.env.BASE_URL;
+const home = base;
+const changelog = `${base.replace(/\/$/, "")}/changelog`;
+---
+
+<Base title="Not found — Reviewer 2" path="/404">
+  <section class="container-prose py-32 text-center">
+    <p class="font-mono text-xs uppercase tracking-[0.2em] text-accent">404</p>
+    <h1 class="mt-4 text-balance text-4xl font-semibold tracking-tight sm:text-5xl">
+      That page isn&rsquo;t here.
+    </h1>
+    <p class="mx-auto mt-6 max-w-prose opacity-80">
+      Try the <a href={home} class="underline hover:text-accent">home page</a> or
+      the <a href={changelog} class="underline hover:text-accent">changelog</a>.
+    </p>
+    <a href={home} class="btn-primary mt-8">Back to home</a>
+  </section>
+</Base>

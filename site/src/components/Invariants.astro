@@ -1,0 +1,58 @@
+---
+const invariants = [
+  {
+    n: 1,
+    title: "Hooks fail open within 200 ms",
+    body:
+      "If the Mac app is gone, the network is down, or anything else breaks, Claude proceeds with its default behaviour. We monitor; we never gate.",
+  },
+  {
+    n: 2,
+    title: "Mac is the only source of truth",
+    body:
+      "iPhone and remote-bridge are leaves on the Mac's session ledger. They render what the Mac tells them; they don't invent state.",
+  },
+  {
+    n: 3,
+    title: "One reducer",
+    body:
+      "Defined once in ControlCore, used identically on Mac and iPhone. The UI is a pure projection of (state, event) → state'.",
+  },
+  {
+    n: 4,
+    title: "E2E encryption is non-optional",
+    body:
+      "Pairing derives a long-lived AES-256-GCM key via X25519 + HKDF. The relay forwards ciphertext; it has no plaintext, no keys, no cross-pairing data.",
+  },
+  {
+    n: 5,
+    title: "Local-first",
+    body:
+      "LAN pairing works with the internet down. Only remote-SSH and off-LAN iPhone need the network; nothing else does.",
+  },
+] as const;
+---
+
+<section class="container-prose pb-20" aria-labelledby="invariants-heading">
+  <h2 id="invariants-heading" class="text-3xl font-semibold tracking-tight">
+    Hard invariants
+  </h2>
+  <p class="mt-3 max-w-prose opacity-80">
+    Five rules every line of code in this project answers to. Drift from any
+    of them is a bug, not a feature.
+  </p>
+
+  <ol class="mt-8 grid gap-4 sm:grid-cols-2">
+    {
+      invariants.map((inv) => (
+        <li class="rounded-xl border border-ink/10 bg-cream-soft/60 p-5 dark:border-cream/10 dark:bg-ink-soft/60">
+          <div class="flex items-baseline gap-3">
+            <span class="font-mono text-sm font-semibold text-accent">{`0${inv.n}`}</span>
+            <h3 class="text-base font-semibold">{inv.title}</h3>
+          </div>
+          <p class="mt-2 text-sm leading-relaxed opacity-80">{inv.body}</p>
+        </li>
+      ))
+    }
+  </ol>
+</section>

@@ -1,0 +1,42 @@
+---
+title: "Mac core + remote-SSH forwarding — runnable"
+date: 2026-06-01
+phase: 2
+summary: "ControlMac becomes a real, runnable hook monitor — a Unix-socket listener and a hook→ControlEvent mapper feed the live SessionLedger, shown in a terminal session view, with PermissionRequest directives shaped to Claude's exact stdout. The Python edge gains the matching hookmap adapter so a remote hook forwards as the same ControlEvent."
+draft: false
+---
+
+The Mac stops being a stub. `ControlMac` is now a process you can run.
+
+**A real hook listener.** `ControlMac` binds a local Unix socket (the macOS
+sibling of the Python edge's loopback) and the hook CLI `ControlHookMac`
+connects to it: connect within the 200 ms budget, greet, read the request,
+reply — fail-open on every path, so a missing listener or a malformed frame
+never hangs or crashes Claude (invariant #1). Point Claude's hooks at
+`control-tower-hook` and the Mac starts seeing your sessions.
+
+**Hooks become sessions.** A `HookEventMapper` translates Claude's hook
+taxonomy — `SessionStart`, `PreToolUse`, `PermissionRequest`, `PostToolUse`,
+`Stop`, `SessionEnd`, … — into the 9-kind `ControlEvent` vocabulary, which
+flows through the one reducer into the live `SessionLedger`. A terminal view
+renders the result attention-first, surfacing a pending `rm -rf build/`
+approval the moment its hook fires. For a round-trip `PermissionRequest`, the
+decision is shaped into Claude's exact stdout (Pattern 2 / Pattern 3) — and the
+default policy is *defer*: the Mac records the request but lets Claude show its
+own dialog, so monitoring never silently gates.
+
+**The remote leg speaks the same language.** The Python edge gains `hookmap`,
+the mirror of the Mac's mapper: a remote agent's hook becomes the *same*
+`ControlEvent`, which `FrameForwarder` seals to the Mac. A full in-process loop
+test drives it end to end — a remote `rm -rf node_modules/` PermissionRequest
+maps, seals, opens on the Mac, gets an `allow`, seals back, and shapes into the
+Claude directive — and a cross-runtime vector confirms a Python-sealed frame
+opens in the Swift `FrameLink`.
+
+**Honesty check — what is *not* done.** No JSONL transcript watcher yet and no
+notch UI (the monitor is a terminal view); the approval decider is the static
+`defer`/`allow`/`deny` policy, not yet the iPhone or a Mac UI; and bridging the
+blocking local hook socket to the live relay uplink still needs a deployed
+relay. Those are the remaining phase-2/5/7 steps.
+
+Gates: **Swift 187 · Python 120 · relay 76**, all green.

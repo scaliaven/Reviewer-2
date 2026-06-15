@@ -1,0 +1,54 @@
+---
+title: "The LAN link goes live — Mac serves the phone over Bonjour"
+date: 2026-06-06
+phase: 4
+summary: "The Mac grows the missing half of the LAN transport: a Bonjour-advertised NWListener host that replicates sessions to the paired iPhone and carries its approve/deny decisions back over a real socket — the live replacement for the demo loopback. The full round-trip is proven over an actual loopback TCP connection, not a stand-in."
+draft: false
+---
+
+Until now the iPhone companion only ever talked to an in-process stand-in
+(`LoopbackHost`): real crypto, real frames, but no network. The Companion's
+Bonjour client (`LANSocketClient`) was already written; the Mac had **no
+listener for it to find**. This milestone builds that missing half and wires it
+into the running Mac app, so a real phone on the same Wi-Fi sees real sessions
+and answers real prompts.
+
+**A real Bonjour host.** `LANSocketServer` (in `ControlCore`) is the Host-side
+mirror of the Companion's client: an `NWListener` that advertises
+`_control-tower._tcp` under the pairing's room id, accepts the companion's TCP
+connection, and exchanges `FrameCodec` frames in the same 4-byte length-prefixed
+`FrameStream` framing — byte-for-byte the contract the iOS browser already
+speaks. `HostLANBridge` drives a Host-side `FrameLink` over it: outbound it
+seals session events Host→Companion; inbound it opens a resolved approval/choice,
+hands it to the app to gate the agent, and **echoes the resolved state back** so
+the companion's mirror converges — the same source-of-truth rule (`Mac is
+authoritative`) the loopback modelled, now over a socket.
+
+**Wired into the app, both directions.** The notch app (`ControlIsland`) now
+replicates every hook-derived event to the paired phone as it happens, catches a
+freshly-attached phone up with a ledger snapshot on connect, and resolves a
+parked `PermissionRequest` when the phone taps Allow/Deny — unblocking the agent
+from your pocket. The reverse holds too: an approval answered **on the Mac**
+replicates an `approval_resolved` to the phone so its card clears (the reducer
+clears a pending approval only on that event, never on later activity). A LAN
+listener that fails to bind is non-fatal — the Mac keeps monitoring locally
+(fail-open, invariant #1).
+
+**Proven over a real socket.** The headline is the test: `LANSocketServerTests`
+stands up an actual `NWListener`, connects an independent raw `NWConnection`
+client over loopback, and drives the whole loop — Host replicates a session +
+`rm -rf build/` approval, the companion ingests both frames off the wire, seals
+an Allow-once decision, the Host surfaces it and echoes the resolution, and the
+companion's mirror clears — all over genuine TCP, not a fake. Confidentiality
+rests on the existing `FrameCodec` AES-256-GCM payload sealing: the LAN, like
+the relay, only ever sees ciphertext, and an unpaired peer's frames fail to open
+with no plaintext (invariant #4). Gates: **Swift 212 · Python 108 · relay 76**.
+
+**Honesty check — what is *not* done.** Bonjour *discovery* itself (mDNS) is
+environment-dependent and isn't asserted in CI — the test connects to the bound
+port directly; a true two-device run still needs the iOS app on a device. The
+cert-pinned TLS-over-TCP wrapper from `pairing.md` §5.5 (defense-in-depth above
+the already-encrypted payload) is a documented follow-up. So is a per-seq Host
+outbox for exact RESUME replay (today a reconnect re-sends a full snapshot, which
+the reducer absorbs idempotently). And the off-LAN legs — the live Hub websocket,
+a deployed relay, real APNs — remain ahead (phase 6).

@@ -1,0 +1,50 @@
+---
+title: "Crypto + transport foundation"
+date: 2026-06-01
+phase: 3
+summary: "The E2E frame codec, pairing-handshake clients, transport selection, relay pubkey/token routes, and Python edge pairing land and are unit-tested — proven byte-compatible across Swift and Python. Device, UI, and network integration still ahead."
+draft: false
+---
+
+This milestone front-loads the cryptographic and protocol spine that
+phases 3, 5, and 7 all sit on. It is built and unit-tested, but it is
+**not** an end-to-end product yet — the real device, UI, and network
+integration is still ahead (and called out below).
+
+**One frame codec, two runtimes, proven equal.** The end-to-end frame
+layer — X25519 → HKDF-SHA256 → AES-256-GCM — now exists in both Swift
+(`ControlCore/Crypto`) and Python (`controlbridge.crypto`). A wire frame
+is `event_class ‖ seq ‖ nonce ‖ ciphertext ‖ tag`, with the routing
+`event_class` byte first so the relay reads exactly one byte and never
+decrypts. A shared known-answer test pins one frame and one derived key
+that **both** runtimes decode identically; a live Swift-seals / Python-opens
+handoff confirms the reverse direction. If either side ever drifts a
+single byte — AAD order, endianness, salt form, wire offset — a test
+goes red.
+
+**Pairing, both ends.** The six-digit-code + X25519 handshake is
+implemented as a client driven by an injectable transport (so it is
+testable with no networking): the Companion claims the code and confirms
+the fingerprint; the Host opens the room, polls the Hub for the
+Companion's public key, and confirms. On the relay, that pubkey delivery
+is a new `GET /pair/poll` guarded by a single-purpose `host_poll_token`,
+plus bearer-token refresh/revoke and APNs invalid-token handling.
+
+**Transport + edge.** A pure transport-selection reducer encodes the
+LAN → Hub → APNs priority order and failover; the LAN leg gets a
+4-byte length-prefixed frame stream. On remote hosts, the Python edge
+derives the same `K_pair`, persists it to a `0600` file, and frames a
+relay-WebSocket uplink with RESUME/RESET and jittered backoff — and the
+daemon imports its crypto lazily, so a remote missing the `cryptography`
+wheel still binds the local loopback (fail-open).
+
+**Honesty check — what is *not* done.** No Bonjour networking yet, no
+live Hub websocket or deployed relay, no iOS `.app`/widget bundle, no
+real APNs delivery, and no Mac hook listener (that is phase 2). Those are
+the integration steps the later phases still cover.
+
+Gates: **Swift 152 · Python 98 · relay 76**, all green.
+
+Next: phase 2, the Mac core — real hook listener, JSONL session watcher,
+event router, and the first notch UI shell — then wiring this foundation
+to real LAN and relay transports.

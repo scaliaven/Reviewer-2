@@ -1,0 +1,57 @@
+---
+title: "Off the LAN — the Mac grows a relay leg, and approve/deny works on cellular"
+date: 2026-06-10
+phase: 6
+summary: "The Mac↔iPhone link no longer needs one Wi-Fi. The Mac now drives a Hub (Cloudflare relay) websocket leg alongside Bonjour LAN, sharing one outbox and one sequence space, and a new Pair over Relay flow runs the handshake through the deployed Worker. Phone on cellular, Mac on Wi-Fi, app open → approvals still flow, end-to-end encrypted. APNs background wake stays the remaining phase-6 item."
+draft: false
+---
+
+Until now both pairing and the live link were Bonjour-only: the phone and Mac had
+to share a Wi-Fi, and on networks where mDNS is blocked they couldn't find each
+other at all. The relay (Cloudflare Worker + Durable Object) that fixes this has
+been code-complete and unit-tested for a while — what was missing was the **Mac
+side**. The Mac persisted a relay URL but had nothing that dialed it. This
+milestone builds that leg.
+
+**One Host, two transports, one outbox.** `HostLANBridge` now fans every sealed
+Host→Companion frame out to *all* connected legs — the Bonjour LAN socket and, when
+a relay is configured, a new `HostHubSocketClient` websocket — reusing the **single**
+`FrameLink` and outbox. That's the load-bearing decision: a frame is sealed exactly
+once and the identical bytes go to both legs, so the per-Pairing sequence number
+stays monotonic no matter which transport delivered it. A phone can see events over
+LAN, walk out the door, and resume over the relay with a correct delta, because both
+legs read the same store-and-forward buffer. A second per-leg `FrameLink` would have
+forked the sequence space and silently dropped events; there isn't one.
+
+**Two deliberate Host-side choices.** The Host is a *server*, so it diverges from the
+iPhone's transport selector on purpose, and the design memo now says so. (a) It keeps
+the Hub leg **always-on** and fans out to every live leg rather than holding the relay
+as cold standby — a phone may be reachable only over the relay even while the Mac's own
+LAN looks healthy, and the companion de-dups duplicates by sequence. (b) It **serves**
+RESUME but never **sends** one: it's the resume server, replaying from its outbox on the
+exact leg a RESUME arrived on, so a phone resuming over the relay while LAN is also up
+doesn't get a duplicate snapshot.
+
+**Pair over Relay.** A new menu flow runs the same six-digit X25519/HKDF handshake the
+LAN path uses, but against the deployed Worker's `/pair/*` routes via
+`URLSessionPairingHTTP` instead of the in-process LAN listener — so one handshake puts
+*both* ends on the relay (the iPhone's `startHubPairing` was already built for this). The
+crypto is byte-for-byte unchanged; the relay only ever sees ciphertext plus the one
+AAD-covered routing byte (invariant #4), and an empty relay URL keeps the Hub leg dark so
+LAN pairing still works with the internet down (invariant #5).
+
+**Free to run.** Deploying flips one line in `wrangler.toml` —
+`new_sqlite_classes` instead of the legacy `new_classes` — to put the Durable Object on
+Cloudflare's free plan; `PairRoom`'s `state.storage` usage runs unchanged on the SQLite
+backend. Workers + a SQLite DO + R2 sit inside the free allowances at personal scale, so
+the only real cost of the *next* step is Apple's.
+
+**Honesty check — what is *not* done.** This is the **foreground** milestone: it works
+while the iPhone app is open and holding the websocket. Waking a *backgrounded or locked*
+phone needs the APNs silent-push path (§5.5 path 3) — an Apple Developer enrolment, a
+`.p8` key, and new iOS push-receipt code that doesn't exist yet. That, plus the
+Hub-mediated 24 h DO outbox, is the remaining phase-6 work. The new Host Hub leg is
+proven headlessly against an in-memory transport (round-trip, resume-delta from the
+shared outbox, both-legs fan-out, and the invariant-#5 no-dial guard); a true
+two-network device run is exercised by hand, not in CI. Gates: **Swift 220 · Python 126
+· relay 76**.

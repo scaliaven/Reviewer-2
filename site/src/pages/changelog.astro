@@ -1,0 +1,81 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../layouts/Base.astro";
+
+const entries = (await getCollection("changelog", (entry) => !entry.data.draft)).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
+);
+
+const rendered = await Promise.all(
+  entries.map(async (entry) => {
+    const { Content } = await entry.render();
+    return { entry, Content };
+  }),
+);
+
+const rssHref = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/changelog.xml`;
+---
+
+<Base
+  title="Changelog — Reviewer 2"
+  description="Phase milestones and release notes."
+  path="/changelog"
+>
+  <section class="container-prose pb-20" aria-labelledby="changelog-heading">
+    <h1 id="changelog-heading" class="text-3xl font-semibold tracking-tight">
+      Changelog
+    </h1>
+    <p class="mt-3 max-w-prose opacity-80">
+      Phase-by-phase milestones as Reviewer 2 moves from spec to v0.1.
+      Subscribe to the feed for new entries.
+    </p>
+
+    <a href={rssHref} class="pill mt-5 text-[10px] uppercase tracking-wide hover:text-accent">
+      <span aria-hidden="true" class="inline-block h-1.5 w-1.5 rounded-full bg-accent"></span>
+      RSS
+    </a>
+
+    <ol class="mt-10">
+      {
+        rendered.map(({ entry, Content }, i) => (
+          <li
+            id={entry.slug}
+            class:list={[
+              "py-10",
+              i > 0 && "border-t border-ink/10 dark:border-cream/10",
+            ]}
+          >
+            <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <time
+                datetime={entry.data.date.toISOString()}
+                class="text-sm opacity-60"
+              >
+                {entry.data.date.toLocaleDateString("en-US", {
+                  year: "numeric",
+                  month: "long",
+                  day: "numeric",
+                })}
+              </time>
+              <span class="font-mono text-xs opacity-60">
+                phase {entry.data.phase}
+              </span>
+            </div>
+            <h2 class="mt-2 text-2xl font-semibold tracking-tight">
+              {entry.data.title}
+            </h2>
+            <p class="mt-3 max-w-prose opacity-80">{entry.data.summary}</p>
+            <div class="prose-entry mt-6 max-w-prose space-y-4 text-sm leading-relaxed opacity-85">
+              <Content />
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+
+    {
+      rendered.length === 0 && (
+        <p class="mt-10 opacity-60">No entries yet.</p>
+      )
+    }
+  </section>
+</Base>

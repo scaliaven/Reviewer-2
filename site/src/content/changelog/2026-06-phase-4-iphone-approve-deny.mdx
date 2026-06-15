@@ -1,0 +1,49 @@
+---
+title: "iPhone approve/deny — a runnable app"
+date: 2026-06-01
+phase: 4
+summary: "The companion becomes an actual SwiftUI app: a seal/ingest round-trip engine plus pairing, session-list, and approve/deny screens, running on the iOS 17 simulator against a real-crypto demo loopback. The Python edge forwards the same ControlEvent frames, proven byte-compatible with the Mac."
+draft: false
+---
+
+The companion is no longer just view models — it is an app you can launch.
+
+**One round-trip engine, both ends.** `FrameLink` (in `ControlCore`, shared by
+the Mac Host and the iPhone Companion) is the missing glue between the three
+already-tested layers: an Allow/Deny tap mints a `ControlEvent`, seals it
+Companion→Host with the next sequence number and the §5.11 event-class byte,
+and the Host's ledger advances through the single reducer; inbound Host frames
+replicate down into the Companion's mirror the same way. Replays, tampered
+ciphertext, and wrong-direction frames are dropped with no plaintext. The full
+approve → seal → Host-applies → echo → card-clears loop is covered headlessly.
+
+**A SwiftUI companion that runs.** On top of the engine sits an `@Observable`
+app model and a small set of screens — a pairing screen, an attention-first
+session list, an approval card (Allow once / Allow always / Deny) and a choice
+card. It is driven by an on-device **demo loopback**: pairing derives a real
+`K_pair` with the genuine X25519 → HKDF → AES-GCM path (the 6-word fingerprint
+is shown), a scripted Host seeds the session list, and a tapped decision is
+sealed, handed to the loopback Host, and its echo ingested so the card clears —
+the exact bytes the real LAN/relay transport will carry, with no relay needed.
+The app builds against the iOS 17 SDK and **runs on the iOS 17 simulator**
+(`apps/CompanionApp`), where the pairing screen, the populated "needs you"
+list, and the `rm -rf` approval card all render.
+
+**Remote-SSH rides the same rails.** The Python edge (`controlbridge.forward`)
+now seals a remote agent's `approval_requested` to the Mac and opens the Mac's
+`approval_resolved` back — the same `ControlEvent` vocabulary, the same frame
+codec, byte-compatible with the Swift `FrameLink`. A vector sealed on the
+Python edge is opened by the Swift Mac's `FrameLink` in a cross-runtime test:
+a remote `rm -rf node_modules/` approval lands in the Mac ledger exactly as a
+local one would, ready to re-project to the iPhone.
+
+**Honesty check — what is *not* done.** The transports behind the demo loopback
+(real Bonjour LAN, the live Hub websocket, a deployed relay) are still stubbed;
+there is no widget extension yet to render the Live Activity on the lock
+screen; APNs delivery and App Store signing are untouched; and wiring the edge
+forwarder into the live uplink + blocked hook socket is still ahead. The
+simulator run uses a hand-assembled bundle because the installed sim runtime
+predates the toolchain — the `.xcodeproj` is the canonical build path once a
+matching runtime is installed.
+
+Gates: **Swift 167 · Python 108 · relay 76**, all green.

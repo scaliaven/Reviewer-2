@@ -1,0 +1,156 @@
+---
+/*
+  Hand-authored inline SVG, intentionally not a Mermaid render: a crisp,
+  deterministic, no-JS diagram that ships ~2 KB inline.
+
+  IMPORTANT — why colours are presentation ATTRIBUTES, not a scoped <style>:
+  Astro extracts and scopes any component <style>, which rewrites `.panel`
+  into a scoped selector that no longer matches these SVG elements — and
+  SVG's default fill is black, so the boxes turned into solid black slabs.
+  So the full LIGHT palette lives as fill/stroke attributes on each element
+  (readable even with zero CSS), and a single `is:global` block carries only
+  the dark-mode overrides (CSS beats presentation attributes, so dark wins
+  when the OS prefers it). Don't move the colours back into a scoped <style>.
+
+  Source-of-truth duality: the README ships the same diagram as ASCII.
+  When either changes, update both in the same PR (CONTRIBUTING.md).
+*/
+const head = "arch-arrow";
+---
+
+<section
+  id="architecture"
+  class="container-prose pb-20"
+  aria-labelledby="architecture-heading"
+>
+  <h2 id="architecture-heading" class="text-3xl font-semibold tracking-tight">
+    Architecture
+  </h2>
+  <p class="mt-3 max-w-prose opacity-80">
+    Mac is the only source of truth. iPhone and the remote-SSH daemon are
+    leaves on its session ledger. Every cross-device packet is end-to-end
+    encrypted with a long-lived AES-256-GCM key derived at pairing time via
+    X25519 + HKDF — the relay sees ciphertext only.
+  </p>
+
+  <figure class="mt-8">
+    <div
+      class="overflow-hidden rounded-xl border border-ink/10 bg-cream-soft/60 p-5 dark:border-cream/10 dark:bg-ink-soft/60"
+    >
+      <svg
+        viewBox="0 0 720 490"
+        role="img"
+        aria-labelledby="arch-title arch-desc"
+        font-family="ui-sans-serif, system-ui, -apple-system, sans-serif"
+        class="mx-auto h-auto w-full max-w-3xl"
+      >
+        <title id="arch-title">Reviewer 2 architecture</title>
+        <desc id="arch-desc">
+          iPhone at the top connects to the Mac in the middle over two
+          transports: LAN via Bonjour TCP, and WAN via a Cloudflare WebSocket
+          relay with APNs wakeup. The Mac runs a session ledger fed by a JSONL
+          session scanner, a local hook listener, and a remote-bridge client.
+          The remote-bridge client connects out to a Python daemon and hook
+          shim on a remote host.
+        </desc>
+
+        <defs>
+          <marker
+            id={head}
+            viewBox="0 0 10 10"
+            refX="9"
+            refY="5"
+            markerWidth="7"
+            markerHeight="7"
+            orient="auto-start-reverse"
+          >
+            <path d="M0,0 L10,5 L0,10 Z" fill="#7C5CFF" />
+          </marker>
+        </defs>
+
+        <!-- iPhone (leaf) -->
+        <rect class="arch-panel" x="160" y="16" width="400" height="70" rx="12"
+          fill="#FBFAF8" stroke="#0B0B0F" stroke-opacity="0.16" stroke-width="1.5" />
+        <text class="arch-label" x="360" y="46" text-anchor="middle" font-size="14" font-weight="600" fill="#0B0B0F">iPhone</text>
+        <text class="arch-sub" x="360" y="67" text-anchor="middle" font-size="12" fill="#0B0B0F" fill-opacity="0.66">Live Activity · Permission card · Session list</text>
+
+        <!-- LAN transport -->
+        <path class="arch-flow" d="M 300 88 L 300 170" fill="none" stroke="#7C5CFF" stroke-width="1.6"
+          marker-end={`url(#${head})`} marker-start={`url(#${head})`} />
+        <text class="arch-chip" x="292" y="116" text-anchor="end" font-family="ui-monospace, monospace" font-size="10" font-weight="600" fill="#6E4DF5">LAN</text>
+        <text class="arch-wire" x="292" y="132" text-anchor="end" font-family="ui-monospace, monospace" font-size="11" font-weight="600" fill="#0B0B0F" fill-opacity="0.8">Bonjour TCP</text>
+
+        <!-- WAN transport -->
+        <path class="arch-flow" d="M 420 88 L 420 170" fill="none" stroke="#7C5CFF" stroke-width="1.6"
+          marker-end={`url(#${head})`} marker-start={`url(#${head})`} />
+        <text class="arch-chip" x="428" y="116" font-family="ui-monospace, monospace" font-size="10" font-weight="600" fill="#6E4DF5">WAN</text>
+        <text class="arch-wire" x="428" y="132" font-family="ui-monospace, monospace" font-size="11" font-weight="600" fill="#0B0B0F" fill-opacity="0.8">WebSocket relay</text>
+        <text class="arch-wire" x="428" y="147" font-family="ui-monospace, monospace" font-size="11" font-weight="600" fill="#0B0B0F" fill-opacity="0.8">+ APNs wakeup</text>
+
+        <text class="arch-sub" x="360" y="186" text-anchor="middle" font-size="12" fill="#0B0B0F" fill-opacity="0.66">E2E-encrypted NDJSON · AES-256-GCM</text>
+
+        <!-- Mac (source of truth) -->
+        <rect class="arch-lead" x="56" y="196" width="608" height="150" rx="12"
+          fill="#F2EFFF" stroke="#7C5CFF" stroke-opacity="0.35" stroke-width="1.5" />
+        <text class="arch-label" x="360" y="224" text-anchor="middle" font-size="14" font-weight="600" fill="#0B0B0F">Mac app</text>
+        <text class="arch-sub" x="360" y="244" text-anchor="middle" font-size="12" fill="#0B0B0F" fill-opacity="0.66">Session ledger · one reducer · source of truth</text>
+
+        <rect class="arch-node" x="76" y="266" width="176" height="62" rx="9"
+          fill="#FFFFFF" stroke="#0B0B0F" stroke-opacity="0.12" stroke-width="1.25" />
+        <text class="arch-label" x="164" y="292" text-anchor="middle" font-size="12" font-weight="600" fill="#0B0B0F">SessionScanner</text>
+        <text class="arch-sub" x="164" y="310" text-anchor="middle" font-size="10" fill="#0B0B0F" fill-opacity="0.66">JSONL watcher</text>
+
+        <rect class="arch-node" x="272" y="266" width="176" height="62" rx="9"
+          fill="#FFFFFF" stroke="#0B0B0F" stroke-opacity="0.12" stroke-width="1.25" />
+        <text class="arch-label" x="360" y="292" text-anchor="middle" font-size="12" font-weight="600" fill="#0B0B0F">Local hook listener</text>
+        <text class="arch-sub" x="360" y="310" text-anchor="middle" font-size="10" fill="#0B0B0F" fill-opacity="0.66">Unix socket</text>
+
+        <rect class="arch-node" x="468" y="266" width="176" height="62" rx="9"
+          fill="#FFFFFF" stroke="#0B0B0F" stroke-opacity="0.12" stroke-width="1.25" />
+        <text class="arch-label" x="556" y="292" text-anchor="middle" font-size="12" font-weight="600" fill="#0B0B0F">Remote-bridge client</text>
+        <text class="arch-sub" x="556" y="310" text-anchor="middle" font-size="10" fill="#0B0B0F" fill-opacity="0.66">outbound WS</text>
+
+        <!-- Mac → Remote -->
+        <path class="arch-flow" d="M 556 346 L 556 400" fill="none" stroke="#7C5CFF" stroke-width="1.6"
+          marker-end={`url(#${head})`} marker-start={`url(#${head})`} />
+        <text class="arch-chip" x="564" y="368" font-family="ui-monospace, monospace" font-size="10" font-weight="600" fill="#6E4DF5">SSH</text>
+        <text class="arch-wire" x="564" y="384" font-family="ui-monospace, monospace" font-size="11" font-weight="600" fill="#0B0B0F" fill-opacity="0.8">paired X25519 over WS</text>
+
+        <!-- Remote host (leaf) -->
+        <rect class="arch-panel" x="344" y="400" width="320" height="78" rx="12"
+          fill="#FBFAF8" stroke="#0B0B0F" stroke-opacity="0.16" stroke-width="1.5" />
+        <text class="arch-label" x="504" y="426" text-anchor="middle" font-size="14" font-weight="600" fill="#0B0B0F">Remote host</text>
+        <text class="arch-sub" x="504" y="446" text-anchor="middle" font-size="12" fill="#0B0B0F" fill-opacity="0.66">Python edge daemon + hook shim</text>
+        <text class="arch-chip" x="504" y="466" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" font-weight="600" fill="#6E4DF5">fail-open · 200 ms budget</text>
+      </svg>
+    </div>
+
+    <figcaption class="mt-3 text-center text-sm opacity-60">
+      Same shape as the <a
+        href="https://github.com/scaliaven/Reviewer-2/blob/main/docs/design/protocol.md"
+        class="underline hover:text-accent"
+        rel="noopener">protocol memo</a
+      >. ASCII version lives in the
+      <a
+        href="https://github.com/scaliaven/Reviewer-2/blob/main/README.md"
+        class="underline hover:text-accent"
+        rel="noopener">repo README</a
+      >.
+    </figcaption>
+  </figure>
+</section>
+
+<!-- Dark-mode overrides ONLY. Light palette is on the elements as attributes
+     above; CSS beats presentation attributes, so these win when dark. Global
+     (un-scoped) + namespaced class names so Astro can't break the match. -->
+<style is:global>
+  @media (prefers-color-scheme: dark) {
+    .arch-panel { fill: #1A1A23; stroke: #F8F7F4; stroke-opacity: 0.16; }
+    .arch-lead  { fill: #221F31; stroke: #7C5CFF; stroke-opacity: 0.55; }
+    .arch-node  { fill: #26242F; stroke: #F8F7F4; stroke-opacity: 0.13; }
+    .arch-label { fill: #F8F7F4; }
+    .arch-sub   { fill: #F8F7F4; fill-opacity: 0.62; }
+    .arch-wire  { fill: #F8F7F4; fill-opacity: 0.78; }
+    .arch-chip  { fill: #A48BFF; }
+  }
+</style>

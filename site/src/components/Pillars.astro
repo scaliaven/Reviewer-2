@@ -1,0 +1,65 @@
+---
+const pillars = [
+  {
+    title: "Mac notch UI",
+    phase: "Phase 2",
+    body:
+      "Sits in your laptop's notch. Watches every Claude Code session — locally and across SSH. Pure projection of one reducer; UI never invents state.",
+    icon: "mac",
+  },
+  {
+    title: "iPhone companion",
+    phase: "Phases 3–4",
+    body:
+      "Push-notified the moment a session asks for permission. Approve or deny from the lockscreen as a Live Activity, even when the Mac is asleep.",
+    icon: "phone",
+  },
+  {
+    title: "Remote-SSH bridge",
+    phase: "Phase 5",
+    body:
+      "A small Python daemon on the remote host. Outbound WebSocket, paired per-host X25519. Hooks fail open within 200 ms if anything is wrong.",
+    icon: "ssh",
+  },
+] as const;
+---
+
+<section class="container-prose pb-20" aria-labelledby="pillars-heading">
+  <h2 id="pillars-heading" class="sr-only">Three pillars</h2>
+  <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    {
+      pillars.map((p) => (
+        <article class="rounded-xl border border-ink/10 bg-cream-soft/60 p-6 dark:border-cream/10 dark:bg-ink-soft/60">
+          <div class="mb-4 flex items-center justify-between">
+            <div
+              class="flex h-10 w-10 items-center justify-center rounded-lg bg-accent/15 text-accent"
+              aria-hidden="true"
+            >
+              {p.icon === "mac" && (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="h-5 w-5">
+                  <rect x="3" y="4" width="18" height="12" rx="2" />
+                  <path d="M8 20h8M12 16v4" stroke-linecap="round" />
+                </svg>
+              )}
+              {p.icon === "phone" && (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="h-5 w-5">
+                  <rect x="7" y="2.5" width="10" height="19" rx="2.5" />
+                  <path d="M11 18.5h2" stroke-linecap="round" />
+                </svg>
+              )}
+              {p.icon === "ssh" && (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="h-5 w-5">
+                  <path d="M4 7h16M4 17h16" stroke-linecap="round" />
+                  <path d="M7 7v10M17 7v10" stroke-linecap="round" />
+                </svg>
+              )}
+            </div>
+            <span class="pill text-[10px] uppercase tracking-wide">{p.phase}</span>
+          </div>
+          <h3 class="text-lg font-semibold">{p.title}</h3>
+          <p class="mt-2 text-sm leading-relaxed opacity-80">{p.body}</p>
+        </article>
+      ))
+    }
+  </div>
+</section>

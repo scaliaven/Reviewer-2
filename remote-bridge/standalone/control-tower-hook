@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+# control-tower remote hook shim -- standalone, Python 3.6+ safe (NO 3.7+ syntax).
+#
+# Reads one Claude Code hook payload on stdin, forwards it as an NDJSON
+# "request" envelope to the forwarded Unix socket that tunnels to the Mac's
+# ControlMac listener, and (only for PermissionRequest) blocks for a directive
+# which it prints to stdout in Claude's expected shape.
+#
+# HARD INVARIANT -- fail open: ANY error path exits 0 with no stdout, so Claude
+# never hangs and never breaks if the listener/tunnel/Mac is gone.
+#
+# Wire format is byte-compatible with the Swift ControlCore HookCodec/HookRequest
+# (envelope v1; session_id is the composite "<host>:claude_code:<local-id>").
+import json
+import os
+import socket
+import sys
+import time
+import secrets
+from datetime import datetime, timezone
+
+CONNECT_TIMEOUT = 0.2          # ssh-bridge.md budget: 200 ms connect
+WRITE_TIMEOUT = 1.0
+DEFAULT_APPROVAL_TIMEOUT = 24 * 60 * 60
+ROUND_TRIP = ("PermissionRequest",)
+
+
+def socket_path():
+    return (os.environ.get("CONTROL_TOWER_MAC_SOCKET")
+            or os.environ.get("CONTROL_TOWER_EDGE_SOCKET")
+            or "/tmp/ct-host.sock")
+
+
+def now_iso():
+    n = datetime.now(timezone.utc)
+    return n.strftime("%Y-%m-%dT%H:%M:%S.") + ("%03dZ" % (n.microsecond // 1000))
+
+
+def new_id():
+    return "%026x" % secrets.randbits(104)
+
+
+def host_id():
+    h = os.environ.get("CONTROL_TOWER_HOST") or socket.gethostname() or "remote"
+    return h.replace(":", "_")          # keep the composite ':' separators clean
+
+
+def approval_timeout():
+    raw = os.environ.get("CONTROL_TOWER_APPROVAL_TIMEOUT")
+    try:
+        v = int(raw)
+        return v if v > 0 else DEFAULT_APPROVAL_TIMEOUT
+    except (TypeError, ValueError):
+        return DEFAULT_APPROVAL_TIMEOUT
+
+
+def build_envelope(payload):
+    event = str(payload.get("hook_event_name") or "")
+    expects = event in ROUND_TRIP
+    local = str(payload.get("session_id")
+                or payload.get("transcript_path")
+                or "unknown-session")
+    composite = "%s:claude_code:%s" % (host_id(), local)
+    deadline = approval_timeout() * 1000 if expects else 1000
+    env = {
+        "v": 1,
+        "kind": "request",
+        "id": new_id(),
+        "ts": now_iso(),
+        "host": host_id(),
+        "request": {
+            "kind": "deliver_hook",
+            "agent": "claude_code",
+            "agent_event": event,
+            "session_id": composite,
+            "expects_reply": expects,
+            "deadline_ms": deadline,
+            "agent_payload": payload,
+        },
+    }
+    return env, expects
+
+
+def shape_directive(event, reply_payload):
+    body = reply_payload.get("agent_payload")
+    if not isinstance(body, dict):
+        return None
+    if "hookSpecificOutput" in body or "continue" in body or "decision" in body:
+        wrapper = body.get("hookSpecificOutput")
+        if isinstance(wrapper, dict):
+            named = wrapper.get("hookEventName")
+            if named is not None and named != event:
+                return None
+        return body
+    if event == "PermissionRequest":
+        decision = body.get("decision")
+        if isinstance(decision, dict) and decision.get("behavior") in ("allow", "deny"):
+            return {"hookSpecificOutput": {"hookEventName": "PermissionRequest",
+                                           "decision": decision}}
+        behavior = body.get("behavior")
+        if behavior in ("allow", "deny"):
+            d = {"behavior": behavior}
+            if "updatedInput" in body:
+                d["updatedInput"] = body["updatedInput"]
+            if "updatedPermissions" in body:
+                d["updatedPermissions"] = body["updatedPermissions"]
+            return {"hookSpecificOutput": {"hookEventName": "PermissionRequest",
+                                           "decision": d}}
+    return None
+
+
+def read_reply(sock, sent_id, deadline_s):
+    deadline = time.monotonic() + deadline_s
+    buf = b""
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return None
+        sock.settimeout(remaining)
+        try:
+            chunk = sock.recv(4096)
+        except (socket.timeout, OSError):
+            return None
+        if not chunk:
+            return None
+        buf += chunk
+        while b"\n" in buf:
+            line, _, buf = buf.partition(b"\n")
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                obj = json.loads(line.decode("utf-8"))
+            except (ValueError, UnicodeDecodeError):
+                continue
+            if obj.get("kind") == "reply" and obj.get("reply_to") == sent_id:
+                return obj.get("reply") or {}
+
+
+def main():
+    try:
+        raw = sys.stdin.read()
+        payload = json.loads(raw) if raw.strip() else {}
+        if not isinstance(payload, dict):
+            return 0
+        env, expects = build_envelope(payload)
+        event = env["request"]["agent_event"]
+        line = (json.dumps(env, separators=(",", ":"), ensure_ascii=False)
+                + "\n").encode("utf-8")
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        sock.settimeout(CONNECT_TIMEOUT)
+        try:
+            sock.connect(socket_path())
+        except OSError:
+            return 0                     # listener/tunnel down -> fail open
+        try:
+            sock.settimeout(WRITE_TIMEOUT)
+            sock.sendall(line)
+            if expects:
+                reply = read_reply(sock, env["id"], approval_timeout())
+                if reply is not None:
+                    directive = shape_directive(event, reply)
+                    if directive is not None:
+                        sys.stdout.write(json.dumps(directive))
+                        sys.stdout.flush()
+        finally:
+            try:
+                sock.close()
+            except OSError:
+                pass
+    except BaseException:
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

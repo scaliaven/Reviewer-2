@@ -1,0 +1,89 @@
+# control-tower — repo-wide ignore list
+# Grouped by toolchain. Keep sections sorted; no duplicates.
+
+# ─── Swift / Xcode ──────────────────────────────────────────────
+# Package.resolved IS committed (not in this ignore list): control-tower
+# ships executables (ControlMac, ControlHookMac), and reproducible
+# release builds want pinned transitive deps. Apple's guidance is "commit
+# for apps/tools, gitignore for libraries"; we have both, and the
+# executables win the tiebreak. Phase 1 has zero external deps so the
+# file does not exist yet — it will materialise when phase 2 adds
+# Sparkle / MarkdownUI.
+*.xcodeproj/xcuserdata/
+*.xcuserdata
+*.xcworkspace/xcuserdata/
+**/xcuserdata/
+*.xcuserstate
+.build/
+.swiftpm/
+DerivedData/
+
+# ─── Python (remote-bridge) ─────────────────────────────────────
+*.egg-info/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.venv/
+__pycache__/
+build/
+dist/
+venv/
+
+# ─── Node / Cloudflare Wrangler (relay) ─────────────────────────
+# We standardise on npm so CI's `npm install` and contributors'
+# installs converge on the same dependency tree. bun.lock is ignored
+# so a contributor using `bun install` locally doesn't accidentally
+# commit a second, divergent lockfile. See relay/README.md for the
+# canonical install command.
+.dev.vars
+.wrangler/
+bun.lock
+node_modules/
+
+# ─── Astro (site) ───────────────────────────────────────────────
+# .astro/ holds generated content-collection types and Astro's
+# dev-time cache; safe to delete, rebuilt on `npm run dev` / `build`.
+# `dist/` and `node_modules/` are already covered above.
+.astro/
+
+# ─── macOS ──────────────────────────────────────────────────────
+# `Icon?` matches the literal "Icon\r" file Finder writes when a
+# folder gets a custom icon (the `?` matches the trailing CR). Rare
+# in source trees, ugly in diffs when it happens.
+.DS_Store
+._*
+Icon?
+
+# ─── IDE / editor ───────────────────────────────────────────────
+.idea/
+.vscode/
+
+# ─── Secrets — NEVER commit ─────────────────────────────────────
+# These are the credentials that, if leaked, compromise the
+# product's trust model end-to-end:
+#   *.p8        APNs auth key (Apple → relay push signing)
+#   *.pem/*.key TLS material, Sparkle update-signing keys
+#   .sparkle-keys/ Sparkle EdDSA signing key directory
+#   *-secret.*  catch-all for credentials.json, foo-secret.env, etc.
+#   *.envrc.local local direnv overrides (often hold tokens)
+# Plus relay-local overrides that get written during dev:
+#   relay/.dev.vars        wrangler local secrets
+#   relay/wrangler.toml.local  per-dev relay config
+*-secret.*
+*.envrc.local
+*.key
+*.p8
+*.pem
+.sparkle-keys/
+relay/.dev.vars
+relay/wrangler.toml.local
+
+# ─── Build artefacts / release binaries ─────────────────────────
+*.app/
+*.dmg
+*.ipa
+*.tar.gz
+*.zip
+
+# Local Claude Code state (worktrees, workflow scripts, settings)
+.claude/

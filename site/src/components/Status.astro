@@ -1,0 +1,118 @@
+---
+type Status = "done" | "next" | "later";
+
+interface Stage {
+  title: string;
+  phases: string;
+  body: string;
+  status: Status;
+}
+
+// The eight plan.md phases, regrouped into honest stages: the local-first core
+// (1–5) is delivered; one phase remains for off-LAN, then native polish.
+const stages: Stage[] = [
+  {
+    title: "Foundation",
+    phases: "phase 1 + crypto spine",
+    body:
+      "Spec, clean-room scaffolding, CI, and the shared core: the X25519 → HKDF → AES-256-GCM frame codec and the single session reducer, proven byte-compatible across Swift and Python by a cross-runtime known-answer test.",
+    status: "done",
+  },
+  {
+    title: "The local loop",
+    phases: "phases 2–4",
+    body:
+      "The Mac notch app resolves real Claude permission prompts with live Allow/Deny; the iPhone approve/deny app runs in the simulator over real on-device crypto; and the Bonjour LAN transport carries the encrypted Mac↔iPhone link — host + companion, with RESUME-outbox delta replay and a RESET handshake for reconnects — proven over a real loopback socket. Remaining: a two-physical-device run (Bonjour discovery is environment-dependent) and the JSONL transcript watcher.",
+    status: "done",
+  },
+  {
+    title: "Remote sessions",
+    phases: "phase 5",
+    body:
+      "Remote-SSH sessions reach the Mac over a plain `ssh -R` tunnel — the remote agent's hook is sealed to the Mac and resolved there, badged SSH, end-to-end encrypted, no relay in the middle. With this, the local-first core works with the internet down.",
+    status: "done",
+  },
+  {
+    title: "Deploy the relay + real push",
+    phases: "phase 6",
+    body:
+      "The one remaining phase, for off-LAN use: deploy the Cloudflare Worker + Durable Object and wire real APNs silent-push wakeups. The routes, the edge uplink framing, and ciphertext forwarding already run under `wrangler dev`; what's left needs a deployed relay and Apple Developer / APNs credentials.",
+    status: "next",
+  },
+  {
+    title: "Native + ship",
+    phases: "phases 7–8",
+    body:
+      "Lock-screen Live Activity / Dynamic Island, then hardening, settings, accessibility, and a closed TestFlight beta to cut v0.1.",
+    status: "later",
+  },
+];
+
+const dotClass: Record<Status, string> = {
+  done: "bg-accent border-2 border-accent",
+  next: "border-2 border-accent bg-cream dark:bg-ink",
+  later: "border-2 border-ink/20 bg-cream dark:border-cream/20 dark:bg-ink",
+};
+
+const chipLabel: Record<Status, string> = {
+  done: "done",
+  next: "in progress",
+  later: "planned",
+};
+
+const chipClass: Record<Status, string> = {
+  done: "text-accent",
+  next: "text-accent/80",
+  later: "opacity-60",
+};
+---
+
+<section id="status" class="container-prose pb-20" aria-labelledby="status-heading">
+  <h2 id="status-heading" class="text-3xl font-semibold tracking-tight">
+    Roadmap
+  </h2>
+  <p class="mt-3 max-w-prose opacity-80">
+    Eight plan phases, grouped into stages. The <strong>local-first core is
+    delivered</strong> — live Allow/Deny on the Mac, the iPhone app in the
+    simulator, the encrypted Bonjour LAN link, and remote-SSH sessions over
+    <code>ssh -R</code> — so it works with the internet down. One phase remains
+    for off-LAN use: deploy the relay and wire real push. Swift, Python, and
+    relay gates are green (214 / 126 / 76 tests). The rest is scoped in the
+    <a
+      href="https://github.com/scaliaven/Reviewer-2/blob/main/plan.md"
+      class="underline hover:text-accent"
+      rel="noopener">v1 plan</a
+    >.
+  </p>
+
+  <ol class="relative mt-8 ml-3 border-l border-ink/15 dark:border-cream/15">
+    {
+      stages.map((s) => (
+        <li class="relative flex items-start gap-4 py-3 pl-6 pr-2">
+          <span
+            class:list={[
+              "absolute -left-[11px] top-5 inline-flex h-5 w-5 shrink-0 rounded-full",
+              dotClass[s.status],
+            ]}
+            aria-hidden="true"
+          />
+          <div class="flex-1">
+            <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span class="font-mono text-xs opacity-60">{s.phases}</span>
+              <h3 class="text-base font-semibold">{s.title}</h3>
+              <span
+                class:list={[
+                  "pill text-[10px] uppercase tracking-wide",
+                  chipClass[s.status],
+                ]}
+              >
+                {chipLabel[s.status]}
+              </span>
+            </div>
+            <p class="mt-1 text-sm opacity-75">{s.body}</p>
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+</section>

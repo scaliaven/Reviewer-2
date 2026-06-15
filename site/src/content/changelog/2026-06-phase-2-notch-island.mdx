@@ -1,0 +1,44 @@
+---
+title: "The Mac notch island — approve/deny in the notch"
+date: 2026-06-02
+phase: 2
+summary: "Phase 2's Mac UI lands: a real notch app (Reviewer 2.app) that projects live Claude sessions into a pill under the notch and resolves permission prompts with Allow/Deny on the Mac itself — plus a menu-bar policy toggle, a remote-SSH badge, and a works-today ssh -R bridge."
+draft: false
+---
+
+The Mac monitor grew a face. Phase 2 already had the hook listener, the
+hook→event mapper, and the `SessionLedger` reducer running as a terminal app
+(`ControlMac`); now the **same** listener and the **same** reducer drive a real
+notch GUI.
+
+**A notch app, not a stub.** `Reviewer 2.app` (built from
+`Sources/ControlIsland`, clean-room from `ControlCore`) hangs a black pill under
+the notch and expands it on hover into the attention-first session list. It is a
+pure projection of the one reducer — the UI never mutates session state. The
+window is fixed-size and top-pinned so only the SwiftUI shape grows; that design
+is what keeps it from jittering, and its top corners square off to merge into the
+physical notch.
+
+**Approve/deny, on the Mac.** This is the headline: the island is now a real
+decider, not just a monitor. A `PermissionRequest` hook blocks on a decision
+broker until you tap **Allow** or **Deny** in the card; your tap is rendered back
+into Claude's exact stdout shape and the agent continues. If you ignore it, it
+**fails open** to Claude's own dialog after a timeout (invariant #1 holds). A
+menu-bar item flips the policy between **Ask** (the island decides) and
+**Monitor only** (never gate), and remembers your choice.
+
+**Remote sessions, today.** A session that arrives from another machine gets a
+blue **SSH** badge. The how-to is a plain SSH tunnel — forward the Mac's hook
+socket with `ssh -R` and a remote Claude session shows up in the island with
+Mac-side Allow/Deny, no relay required (see the new SSH setup guide). The off-LAN
+relay uplink is still ahead.
+
+**Smaller touches.** An agent chip and a running spinner per session, an
+attention pulse, a chime when something needs you and another when a session
+finishes, a menu-bar icon that turns red on attention, and a proper app icon.
+
+**What's still deferred in phase 2:** the JSONL transcript watcher (discovering
+sessions and history from `~/.claude/projects/`, beyond live hooks). And the
+remote story's off-LAN half — the deployed relay uplink — remains phase 5/7.
+
+Gates: **Swift 187 · Python 120 · relay 76**, all green.

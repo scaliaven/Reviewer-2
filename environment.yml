@@ -1,0 +1,26 @@
+# Dev environment for control-tower.
+#
+# What this gives you: one self-contained env with Python 3.11, Node 20,
+# ruff, and pytest. Removable in one command, doesn't touch system Python
+# or system Node.
+#
+# Usage:
+#   conda env create -f environment.yml
+#   conda activate control-tower
+#   cd remote-bridge && pip install -e ".[dev]"
+#
+# What this does NOT manage: the Swift toolchain (use Xcode), the iOS
+# simulator runtimes (Xcode), the Apple Developer credentials (your
+# account). See CONTRIBUTING.md for the full bootstrap.
+#
+# To remove: conda env remove -n control-tower
+
+name: control-tower
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - nodejs=20
+  - ruff>=0.5
+  - pytest>=7
+  - pip
